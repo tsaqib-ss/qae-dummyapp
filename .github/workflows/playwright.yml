@@ -1,0 +1,51 @@
+name: Playwright E2E
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @qae/api exec prisma generate
+
+      - name: Install Playwright browser
+        run: pnpm --filter @qae/e2e exec playwright install --with-deps chromium
+
+      - name: Run E2E (boots api+web, seeds via API)
+        run: pnpm --filter @qae/e2e test
+        env:
+          BASE_URL: ${{ vars.BASE_URL || 'http://localhost:5173' }}
+          API_URL: ${{ vars.API_URL || 'http://localhost:3001' }}
+          DEMO_EMAIL: ${{ vars.DEMO_EMAIL || 'demo@example.com' }}
+          DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD || 'password123' }}
+          DEMO_NAME: ${{ vars.DEMO_NAME || 'Demo User' }}
+          ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL || 'admin@example.com' }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD || 'password123' }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 30

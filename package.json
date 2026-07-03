@@ -1,0 +1,24 @@
+{
+  "name": "qae-dummyapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimalist e-commerce monorepo (SvelteKit + Fastify) as a Playwright E2E target",
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"pnpm --filter @qae/api dev\" \"pnpm --filter @qae/web dev\"",
+    "build": "pnpm --filter @qae/shared build && pnpm --filter @qae/api build && pnpm --filter @qae/web build",
+    "db:migrate": "pnpm --filter @qae/api db:migrate",
+    "db:seed": "pnpm --filter @qae/api db:seed",
+    "db:reset": "pnpm --filter @qae/api db:reset",
+    "test:e2e": "pnpm --filter @qae/e2e test",
+    "test:e2e:report": "pnpm --filter @qae/e2e report"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "esbuild"]
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
