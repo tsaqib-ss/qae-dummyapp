@@ -29,8 +29,21 @@ jobs:
       - name: Generate Prisma client
         run: pnpm --filter @qae/api exec prisma generate
 
-      - name: Install Playwright browser
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          # bust cache when deps (incl. @playwright/test version) change
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright browser + OS deps (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @qae/e2e exec playwright install --with-deps chromium
+
+      - name: Install Playwright OS deps only (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @qae/e2e exec playwright install-deps chromium
 
       - name: Run E2E (boots api+web, seeds via API)
         run: pnpm --filter @qae/e2e test
